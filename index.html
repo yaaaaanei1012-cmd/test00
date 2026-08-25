@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio Display vs XDR — 螢幕綜合測試</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0a;
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+
+        /* ===== 頂部導航 ===== */
+        nav {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0 16px;
+            height: 42px;
+            flex-shrink: 0;
+            gap: 4px;
+            overflow-x: auto;
+        }
+
+        .logo {
+            font-size: 16px;
+            font-weight: 800;
+            margin-right: 12px;
+            white-space: nowrap;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .nav-tab {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            color: rgba(255, 255, 255, 0.5);
+            transition: all 0.15s;
+            border: 1px solid transparent;
+        }
+
+        .nav-tab:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .nav-tab.active {
+            color: #fff;
+            background: rgba(59, 130, 246, 0.25);
+            border-color: rgba(59, 130, 246, 0.4);
+        }
+
+
+        /* FPS 常駐顯示 */
+        .fps-badge {
+            margin-left: auto;
+            font-family: 'SF Mono', monospace;
+            font-size: 18px;
+            font-weight: 800;
+            padding: 4px 14px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.4);
+            white-space: nowrap;
+        }
+
+
+        /* ===== 頁面容器 ===== */
+        .page {
+            display: none;
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .page.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+
+        /* ===== 通用 ===== */
+        .page-header {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            flex-shrink: 0;
+        }
+
+        .page-header h2 {
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .page-header p {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-top: 2px;
+        }
+
+        .page-body {
+            flex: 1;
+            overflow: auto;
+            padding: 12px 16px;
+        }
+
+
+        /* ===== 1. 滑順度 ===== */
+        #smoothCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+
+        /* ===== 2. 亮度 ===== */
+        .brightness-view {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: background 0.05s;
+        }
+
+        .bright-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 14px 24px;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .bright-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .bright-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .bright-btn.active {
+            background: rgba(59, 130, 246, 0.3);
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+
+        .bright-info {
+            position: absolute;
+            top: 16px;
+            left: 24px;
+            padding: 10px 16px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            font-size: 14px;
+            max-width: 500px;
+        }
+
+        .bright-info .title {
+            font-weight: 700;
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        .bright-info .desc {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 13px;
+        }
+
+        .white-block {
+            background: #fff;
+            position: absolute;
+            transition: all 0.3s;
+        }
+
+        .bloom-el {
+            position: absolute;
+            color: #fff;
+            font-weight: 700;
+        }
+
+
+        /* ===== 3. 色域 ===== */
+        .color-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .color-tab {
+            padding: 7px 14px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: rgba(255, 255, 255, 0.6);
+            transition: all 0.15s;
+        }
+
+        .color-tab:hover {
+            color: #fff;
+        }
+
+        .color-tab.active {
+            background: rgba(59, 130, 246, 0.25);
+            border-color: rgba(59, 130, 246, 0.4);
+            color: #fff;
+        }
+
+        .color-section {
+            display: none;
+        }
+
+        .color-section.active {
+            display: block;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+        }
+
+        .color-card {
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .color-swatch {
+            height: 130px;
+            display: flex;
+        }
+
+        .color-label {
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .color-label .name {
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .color-label .desc {
+            color: rgba(255, 255, 255, 0.45);
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .gradient-bar {
+            height: 50px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 12px;
+        }
+
+        .gradient-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 6px;
+        }
+
+        .fs-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .fs-btn {
+            padding: 24px;
+            border-radius: 12px;
+            border: none;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #fff;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+            transition: transform 0.12s;
+        }
+
+        .fs-btn:hover {
+            transform: scale(1.03);
+        }
+
+        .fs-btn small {
+            display: block;
+            font-size: 12px;
+            font-weight: 400;
+            margin-top: 4px;
+            opacity: 0.75;
+        }
+
+
+        /* ===== 4. 反應遊戲 ===== */
+        .game-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.05s;
+            position: relative;
+            padding: 30px;
+        }
+
+        .game-area.waiting {
+            background: #1a1a2e;
+        }
+
+        .game-area.ready {
+            background: #b91c1c;
+        }
+
+        .game-area.go {
+            background: #15803d;
+        }
+
+        .game-area.result {
+            background: #1e3a5f;
+        }
+
+        .game-area.too-early {
+            background: #92400e;
+        }
+
+        .game-msg {
+            font-size: 56px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .game-sub {
+            font-size: 22px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 12px;
+            text-align: center;
+        }
+
+        .game-time {
+            font-size: 140px;
+            font-weight: 900;
+            font-family: 'SF Mono', monospace;
+        }
+
+        .game-unit {
+            font-size: 36px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .scoreboard {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 10px;
+            padding: 14px 18px;
+            min-width: 160px;
+        }
+
+        .scoreboard h3 {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 8px;
+        }
+
+        .score-list {
+            list-style: none;
+            font-family: 'SF Mono', monospace;
+            font-size: 16px;
+        }
+
+        .score-list li {
+            padding: 3px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .score-list .num {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .score-best {
+            color: #4ade80;
+            font-weight: 700;
+        }
+
+        .score-avg {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+
+        /* ===== 5. 文字挑戰 ===== */
+        .flash-area {
+            width: 100%;
+            max-width: 1000px;
+            height: 240px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flash-text {
+            font-size: 72px;
+            font-weight: 800;
+            opacity: 0;
+            position: absolute;
+        }
+
+        .text-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            max-width: 550px;
+            margin: 0 auto;
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+        }
+
+        .slider-row label {
+            font-size: 14px;
+            font-weight: 600;
+            min-width: 80px;
+        }
+
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 5px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.15);
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+        }
+
+        .slider-val {
+            font-family: monospace;
+            font-size: 14px;
+            font-weight: 700;
+            min-width: 110px;
+            text-align: right;
+            color: #3b82f6;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border-radius: 10px;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .btn:hover {
+            transform: scale(1.03);
+        }
+
+        .btn-blue {
+            background: #3b82f6;
+            color: #fff;
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .answer-area {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .answer-area.show {
+            display: flex;
+        }
+
+        .answer-opts {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .ans-btn {
+            padding: 14px 32px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 22px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .ans-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .ans-btn.correct {
+            background: rgba(34, 197, 94, 0.3);
+            border-color: #22c55e;
+        }
+
+        .ans-btn.wrong {
+            background: rgba(239, 68, 68, 0.3);
+            border-color: #ef4444;
+        }
+
+        .result-msg {
+            font-size: 20px;
+            font-weight: 700;
+            min-height: 28px;
+        }
+
+        .text-scores {
+            display: flex;
+            gap: 20px;
+            margin-top: 8px;
+            font-size: 15px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .text-scores span {
+            font-weight: 800;
+            font-size: 20px;
+            color: #fff;
+        }
+
+        .diff {
+            padding: 3px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .diff-easy {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+
+        .diff-med {
+            background: rgba(234, 179, 8, 0.2);
+            color: #facc15;
+        }
+
+        .diff-hard {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+
+        .diff-insane {
+            background: rgba(168, 85, 247, 0.2);
+            color: #c084fc;
+        }
+
+
+        /* ===== 全螢幕覆蓋 ===== */
+        #overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 999;
+            cursor: pointer;
+        }
+
+        #overlay .exit-hint {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            color: rgba(255, 255, 255, 0.6);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+
+        /* 選中無效 */
+        * {
+            user-select: none;
+        }
+    </style>
+</head>
+
+<body>
+
+
+    <!-- ===== 導航列 ===== -->
+    <nav>
+        <div class="logo">Display Test</div>
+        <div class="nav-tab active" onclick="switchPage(0)">亮度</div>
+        <div class="nav-tab" onclick="switchPage(1)">色域</div>
+        <div class="nav-tab" onclick="switchPage(2)">滑順度</div>
+        <div class="nav-tab" onclick="switchPage(3)">反應速度</div>
+        <div class="nav-tab" onclick="switchPage(4)">文字挑戰</div>
+        <div class="fps-badge" id="fpsBadge">-- FPS</div>
+        <div class="nav-tab" onclick="toggleFullscreen()" id="fsBtn"
+            style="margin-left:8px;font-size:18px;padding:6px 12px;" title="全螢幕">⛶</div>
+    </nav>
+
+
+    <!-- ============================================================ -->
+    <!-- 滑順度 -->
+    <!-- ============================================================ -->
+    <div class="page" id="page-2">
+        <canvas id="smoothCanvas"></canvas>
+    </div>
+
+
+    <!-- ============================================================ -->
+    <!-- 亮度 -->
+    <!-- ============================================================ -->
+    <div class="page active" id="page-0">
+        <div
+            style="display:flex;align-items:center;justify-content:space-between;padding:6px 16px;background:rgba(255,255,255,0.03);border-bottom:1px solid rgba(255,255,255,0.08);flex-shrink:0;">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <span style="font-weight:800;font-size:15px;">亮度挑戰</span>
+                <div class="bright-btn active" onclick="switchBrightMode(0)" style="padding:4px 10px;font-size:12px;">暗部
+                </div>
+                <div class="bright-btn" onclick="switchBrightMode(1)" style="padding:4px 10px;font-size:12px;">亮部</div>
+                <div class="bright-btn" onclick="switchBrightMode(2)" style="padding:4px 10px;font-size:12px;">白塊</div>
+                <div class="bright-btn" onclick="switchBrightMode(3)" style="padding:4px 10px;font-size:12px;">光暈</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;font-size:13px;">
+                <span style="color:rgba(255,255,255,0.4);" id="brightLevel">第 1 關</span>
+                <span style="color:rgba(255,255,255,0.4)">答對</span><span style="font-weight:800;font-size:18px;"
+                    id="brightScore">0</span>
+            </div>
+        </div>
+        <div
+            style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px;">
+            <!-- 遊戲區 -->
+            <div id="brightGame" style="position:relative;flex:1;display:flex;align-items:center;">
+                <canvas id="brightCanvas" style="border-radius:12px;cursor:pointer;"></canvas>
+            </div>
+
+
+            <!-- 輸入區 -->
+            <div id="brightInput" style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+                <span style="font-size:13px;color:rgba(255,255,255,0.4);">看到的數字：</span>
+                <input type="text" id="brightAnswer" placeholder="用空格分開"
+                    style="padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:18px;font-weight:700;width:240px;outline:none;font-family:monospace;"
+                    onkeydown="if(event.key==='Enter')checkBright()">
+                <button class="btn btn-blue" style="padding:8px 20px;font-size:14px;"
+                    onclick="checkBright()">確認</button>
+                <button class="btn btn-ghost" style="padding:8px 16px;font-size:14px;"
+                    onclick="newBrightRound()">下一關</button>
+                <div id="brightResult" style="font-size:16px;font-weight:700;min-width:200px;"></div>
+            </div>
+
+
+            <!-- 靜態展示區 -->
+            <div id="brightStatic" style="display:none;width:100%;flex:1;position:relative;min-height:0;">
+                <div class="brightness-view" id="brightView"
+                    style="width:100%;flex:1;min-height:300px;border-radius:12px;overflow:hidden;position:relative;">
+                    <div class="bright-info" id="brightInfo" style="z-index:2;">
+                        <div class="title" id="brightTitle"></div>
+                        <div class="desc" id="brightDesc"></div>
+                    </div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:8px;justify-content:center;">
+                    <div class="bright-btn" onclick="setStaticBright(0)">小白塊 5%</div>
+                    <div class="bright-btn" onclick="setStaticBright(1)">中白塊 15%</div>
+                    <div class="bright-btn" onclick="setStaticBright(2)">大白塊 40%</div>
+                </div>
+            </div>
+
+
+            <div style="font-size:11px;color:rgba(255,255,255,0.25);text-align:center;flex-shrink:0;" id="brightHint">
+                mini-LED 1,000,000:1 對比度看到更多暗部細節 · LCD 漏光會讓數字消失
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ============================================================ -->
+    <!-- 色域 -->
+    <!-- ============================================================ -->
+    <div class="page" id="page-1">
+        <div
+            style="display:flex;align-items:center;justify-content:space-between;padding:6px 16px;background:rgba(255,255,255,0.03);border-bottom:1px solid rgba(255,255,255,0.08);flex-shrink:0;">
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span style="font-weight:800;font-size:15px;">色域挑戰</span>
+                <span style="font-size:11px;color:rgba(255,255,255,0.3);">找出 P3 獨有色</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;font-size:13px;">
+                <span style="color:rgba(255,255,255,0.4);" id="colorLevel">第 1 關</span>
+                <span style="color:rgba(255,255,255,0.4)">答對</span><span style="font-weight:800;font-size:18px;"
+                    id="colorScore">0</span>
+                <span style="color:rgba(255,255,255,0.4)">連續</span><span style="font-weight:800;font-size:18px;"
+                    id="colorStreak">0</span>
+                <button class="btn btn-ghost" style="padding:4px 12px;font-size:12px;"
+                    onclick="colorReset()">重置</button>
+            </div>
+        </div>
+        <div
+            style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px;">
+            <div id="colorGrid" style="display:grid;gap:6px;cursor:pointer;"></div>
+            <div id="colorMsg" style="font-size:18px;font-weight:700;min-height:24px;"></div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.2);text-align:center;">
+                底色 = sRGB 邊界 · 目標 = P3 獨有超飽和色 · sRGB 螢幕看不出差異
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ============================================================ -->
+    <!-- 反應速度 -->
+    <!-- ============================================================ -->
+    <div class="page" id="page-3">
+        <div class="game-area waiting" id="gameArea" onclick="gameClick()">
+            <div class="game-msg" id="gameMsg">點擊開始</div>
+            <div class="game-sub" id="gameSub">等畫面變綠時，用最快速度點擊！</div>
+            <div class="scoreboard" id="gameScoreboard" style="display:none">
+                <h3>歷史成績</h3>
+                <ol class="score-list" id="gameScoreList"></ol>
+                <div class="score-avg" id="gameAvg"></div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ============================================================ -->
+    <!-- 文字挑戰 -->
+    <!-- ============================================================ -->
+    <div class="page" id="page-4">
+        <div
+            style="display:flex;align-items:center;justify-content:space-between;padding:6px 16px;background:rgba(255,255,255,0.03);border-bottom:1px solid rgba(255,255,255,0.08);flex-shrink:0;">
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span style="font-weight:800;font-size:15px;">文字挑戰</span>
+                <span style="font-size:11px;color:rgba(255,255,255,0.3);">120Hz 多一倍幀數，更容易看清</span>
+            </div>
+            <div class="text-scores" style="margin:0;font-size:13px;">
+                <div>答對 <span id="tCorrect">0</span></div>
+                <div>答錯 <span id="tWrong">0</span></div>
+            </div>
+        </div>
+        <div
+            style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:12px;">
+            <div class="flash-area" style="max-width:100%;flex-shrink:0;">
+                <div class="flash-text" id="flashText"></div>
+                <div id="flashPlaceholder" style="color:rgba(255,255,255,0.2);font-size:18px;">文字會在這裡快速閃過</div>
+            </div>
+            <div class="text-controls">
+                <div class="slider-row">
+                    <label>顯示幀數</label>
+                    <input type="range" class="slider" id="flashSlider" min="1" max="20" value="3">
+                    <div class="slider-val" id="flashVal">3 幀 <span class="diff diff-hard">困難</span></div>
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn-blue" onclick="doFlash()">閃！</button>
+                    <button class="btn btn-ghost" id="autoBtn" onclick="toggleAuto()">連續模式</button>
+                    <button class="btn btn-ghost" onclick="resetFlash()">重新開始</button>
+                </div>
+                <div class="answer-area" id="ansArea">
+                    <div style="font-size:14px;color:rgba(255,255,255,0.4)">你看到的是？</div>
+                    <div class="answer-opts" id="ansOpts"></div>
+                    <div class="result-msg" id="ansResult"></div>
+                </div>
+                <div id="tTotal" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- 全螢幕覆蓋 -->
+    <div id="overlay" onclick="hideFull()">
+        <div class="exit-hint">點擊任意處退出</div>
+    </div>
+
+
+    <script>
+        // ===== 頁面切換 =====
+        let currentPage = 0;
+        function switchPage(idx) {
+            currentPage = idx;
+            document.querySelectorAll('.nav-tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + idx).classList.add('active');
+            if (idx === 2) resizeCanvas();
+        }
+
+
+        // ===== FPS 監測（全域常駐）=====
+        let fpsFrames = 0, fpsLast = performance.now(), currentFPS = 0;
+        const fpsBadge = document.getElementById('fpsBadge');
+
+
+        function fpsLoop(now) {
+            fpsFrames++;
+            if (now - fpsLast >= 500) {
+                currentFPS = fpsFrames / ((now - fpsLast) / 1000);
+                fpsFrames = 0;
+                fpsLast = now;
+                const c = currentFPS >= 119 ? '#4ade80' : currentFPS >= 59 ? '#facc15' : '#f87171';
+                fpsBadge.style.color = c;
+                fpsBadge.textContent = Math.round(currentFPS) + ' FPS';
+            }
+            requestAnimationFrame(fpsLoop);
+        }
+        requestAnimationFrame(fpsLoop);
+
+
+        // ===== 1. 滑順度 =====
+        const canvas = document.getElementById('smoothCanvas');
+        const ctx = canvas.getContext('2d');
+
+
+        // 滾動文字
+        const scrollLines = [
+            'Apple Studio Display 搭載 27 吋 5K Retina 顯示器，擁有 P3 廣色域與原彩顯示。',
+            'Studio Display XDR 採用 mini-LED 背光技術，支援 2,000 nits HDR 峰值亮度。',
+            'ProMotion 自適應更新率技術可在 10Hz 到 120Hz 之間動態調整，帶來絲滑體驗。',
+            '六喇叭音響系統支援空間音訊與杜比全景聲，打造沈浸式聆聽。',
+            '12MP 超廣角相機搭載人物居中功能，視訊通話時自動追蹤你的移動。',
+            'Thunderbolt 5 連接埠提供高達 120Gbps 頻寬，同時支援最高 140W 充電。',
+            '奈米紋理玻璃可有效降低眩光反射，在明亮環境下維持出色的可視性。',
+            '1,000,000:1 的對比度讓暗部細節更深邃，亮部更加耀眼奪目。',
+            '2,304 個區域調光分區精準控制 mini-LED 背光，呈現極致 HDR 影像。',
+            '差價 NT$54,000 能再買一台 Studio Display 還有找零。',
+            '快速滾動這段文字時，120Hz 螢幕的文字會比 60Hz 螢幕更清晰可讀。',
+            'Apple 的螢幕到底在貴什麼？今天我們不看規格表，直接用眼睛告訴你！',
+            '一條 Thunderbolt 線就能搞定影像輸出、資料傳輸和筆電充電。',
+            '錄音室等級的三麥克風陣列搭配高訊噪比，讓語音通話清晰無雜訊。',
+            '標準玻璃與奈米紋理玻璃兩種選擇，看你在不在意環境眩光問題。',
+            'Studio Display 的傾斜可調支架起價 $1,599，加高度調整要 $1,999。',
+            'XDR 版本標配傾斜加高度可調支架，起價 $3,299，一步到位。',
+            '同樣是 27 吋 5K 218 PPI，外觀幾乎一模一樣，差距藏在面板技術裡。',
+            '寫 code、做簡報、看網頁，兩台用起來其實差不多。差距在 HDR 和動態內容。',
+            '如果你是影片剪輯師，120Hz 的時間軸拖動體驗會讓你回不去 60Hz。',
+            '攝影師處理 HDR 照片時，XDR 的高光爆發力才能真實呈現太陽光感。',
+            '從 Pro Display XDR 升級？新款更便宜、技術更新，還多了內建鏡頭和喇叭。',
+            'Adaptive Sync 技術讓更新率根據畫面內容自動調整，靜態省電、動態流暢。',
+            '醫療影像、科學研究等專業領域，精準的 HDR 顯示是工作流程的核心需求。',
+            '全白全黑畫面測試中，mini-LED 的區域調光優勢一目了然。',
+            '省下來的五萬四可以吃 270 碗牛肉麵，或是直接買一台 Mac mini M4。',
+            'Apple Silicon 原生支援讓這兩台螢幕都能完美發揮 macOS 的色彩管理能力。',
+            '你的眼睛值不值五萬四？只有你自己知道。但至少看完這個測試你會有答案。',
+        ];
+        let scrollY = 0;
+
+
+        // 粒子
+        const particles = [];
+        for (let i = 0; i < 350; i++) {
+            particles.push({
+                x: Math.random() * 1400, y: Math.random() * 400,
+                vx: (Math.random() - 0.5) * 240, vy: (Math.random() - 0.5) * 240,
+                size: 2 + Math.random() * 4, hue: Math.random() * 360
+            });
+        }
+
+
+        let smoothLast = 0;
+        function smoothLoop(now) {
+            requestAnimationFrame(smoothLoop);
+            if (currentPage !== 2) return;
+            if (!smoothLast) smoothLast = now;
+            const dt = Math.min((now - smoothLast) / 1000, 0.05);
+            smoothLast = now;
+
+
+            const w = canvas.width, h = canvas.height;
+            const divY = h * 0.5;
+
+
+            ctx.fillStyle = '#0d0d0d';
+            ctx.fillRect(0, 0, w, h);
+
+
+            // 上半：滾動文字
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, w, divY);
+            ctx.clip();
+
+
+            // 區域標籤
+            ctx.fillStyle = 'rgba(59,130,246,0.5)';
+            ctx.font = '600 13px -apple-system';
+            ctx.fillText('▍文字滾動測試', 16, 22);
+
+
+            const lineH = 34;
+            const totalH = scrollLines.length * lineH;
+            scrollY += 500 * dt;
+            if (scrollY > totalH) scrollY -= totalH;
+
+
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.font = '17px -apple-system';
+            for (let r = 0; r < 2; r++) {
+                for (let i = 0; i < scrollLines.length; i++) {
+                    const y = 50 + i * lineH - scrollY + r * totalH;
+                    if (y > -lineH && y < divY + lineH) {
+                        ctx.fillText(scrollLines[i], 24, y);
+                    }
+                }
+            }
+            ctx.restore();
+
+
+            // 分隔線
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, divY);
+            ctx.lineTo(w, divY);
+            ctx.stroke();
+
+
+            // 下半：粒子
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, divY, w, h - divY);
+            ctx.clip();
+
+
+            ctx.fillStyle = 'rgba(59,130,246,0.5)';
+            ctx.font = '600 13px -apple-system';
+            ctx.fillText('▍粒子流動測試', 16, divY + 22);
+
+
+            const pH = h - divY;
+            for (let p of particles) {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.hue = (p.hue + 36 * dt) % 360;
+                if (p.x < 0 || p.x > w) { p.vx *= -1; p.x = Math.max(0, Math.min(w, p.x)); }
+                if (p.y < 0 || p.y > pH) { p.vy *= -1; p.y = Math.max(0, Math.min(pH, p.y)); }
+            }
+
+
+            // 連線
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < Math.min(i + 15, particles.length); j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 80) {
+                        ctx.strokeStyle = `hsla(${particles[i].hue},70%,60%,${0.25 * (1 - dist / 80)})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, divY + particles[i].y);
+                        ctx.lineTo(particles[j].x, divY + particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+
+            for (let p of particles) {
+                ctx.fillStyle = `hsla(${p.hue},80%,60%,0.9)`;
+                ctx.beginPath();
+                ctx.arc(p.x, divY + p.y, p.size / 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+
+            ctx.restore();
+        }
+
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * devicePixelRatio;
+            canvas.height = rect.height * devicePixelRatio;
+            canvas.style.width = rect.width + 'px';
+            canvas.style.height = rect.height + 'px';
+            ctx.scale(devicePixelRatio, devicePixelRatio);
+        }
+        window.addEventListener('resize', () => { if (currentPage === 2) resizeCanvas(); });
+        resizeCanvas();
+        requestAnimationFrame(smoothLoop);
+
+
+        // 初始頁面是亮度，啟動暗部測試
+        setTimeout(() => switchBrightMode(0), 100);
+
+
+        // ===== 2. 亮度 =====
+        let brightMode = 0; // 0=暗部, 1=亮部, 2=白塊, 3=光暈
+        let brightLv = 1, brightOk = 0;
+        let brightHiddenNums = [];
+        const brightCanvas = document.getElementById('brightCanvas');
+        const bCtx = brightCanvas.getContext('2d');
+
+
+        function switchBrightMode(mode) {
+            brightMode = mode;
+            document.querySelectorAll('#page-0 .bright-btn').forEach((b, i) => b.classList.toggle('active', i === mode));
+
+
+            const gameEl = document.getElementById('brightGame');
+            const inputEl = document.getElementById('brightInput');
+            const staticEl = document.getElementById('brightStatic');
+            const hintEl = document.getElementById('brightHint');
+
+
+            if (mode <= 1) {
+                // 暗部/亮部遊戲
+                gameEl.style.display = 'flex';
+                inputEl.style.display = 'flex';
+                staticEl.style.display = 'none';
+                hintEl.innerHTML = mode === 0
+                    ? 'mini-LED 1,000,000:1 對比度看到更多暗部細節 · LCD 漏光讓數字消失'
+                    : 'XDR 2,000 nits 高亮度讓亮部細節更豐富';
+                brightLv = 1;
+                brightOk = 0;
+                document.getElementById('brightScore').textContent = '0';
+                newBrightRound();
+            } else if (mode === 2) {
+                // 白塊靜態
+                gameEl.style.display = 'none';
+                inputEl.style.display = 'none';
+                staticEl.style.display = 'flex';
+                staticEl.style.flexDirection = 'column';
+                hintEl.innerHTML = '白色面積越小，XDR mini-LED 能量越集中，亮度越高';
+                setStaticBright(0);
+            } else {
+                // 光暈
+                gameEl.style.display = 'none';
+                inputEl.style.display = 'none';
+                staticEl.style.display = 'flex';
+                staticEl.style.flexDirection = 'column';
+                hintEl.innerHTML = '觀察白色元素周圍的光暈 — mini-LED 調光區邊界特徵，LCD 不會有';
+                setStaticBloom();
+            }
+        }
+
+
+        // 暗部/亮部找數字遊戲
+        function brightDifficulty(lv) {
+            // 亮度差值 (0~255 中的差)：一般螢幕 diff≤3 就很難看到了
+            if (lv <= 1) return { count: 3, diff: 5 };
+            if (lv <= 2) return { count: 3, diff: 3 };
+            if (lv <= 3) return { count: 4, diff: 2 };
+            if (lv <= 5) return { count: 4, diff: 1.5 };
+            if (lv <= 7) return { count: 5, diff: 1 };
+            if (lv <= 10) return { count: 5, diff: 0.7 };
+            return { count: 6, diff: Math.max(0.3, 0.6 - (lv - 10) * 0.05) };
+        }
+
+
+        function newBrightRound() {
+            const { count, diff } = brightDifficulty(brightLv);
+            const cw = Math.min(1600, window.innerWidth - 40);
+            const ch = Math.min(900, window.innerHeight - 160);
+            brightCanvas.width = cw * devicePixelRatio;
+            brightCanvas.height = ch * devicePixelRatio;
+            brightCanvas.style.width = cw + 'px';
+            brightCanvas.style.height = ch + 'px';
+            bCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+
+
+            const isDark = brightMode === 0;
+            // 暗部用更暗的背景(接近純黑)，亮部用更亮的背景(接近純白)
+            const bgVal = isDark ? 3 : 252;
+
+
+            // 填滿背景
+            bCtx.fillStyle = `rgb(${bgVal},${bgVal},${bgVal})`;
+            bCtx.fillRect(0, 0, cw, ch);
+
+
+            // 隨機數字
+            brightHiddenNums = [];
+            const usedDigits = new Set();
+            const positions = [];
+
+
+            for (let i = 0; i < count; i++) {
+                let digit;
+                do { digit = Math.floor(Math.random() * 10); } while (usedDigits.has(digit));
+                usedDigits.add(digit);
+                brightHiddenNums.push(digit);
+
+
+                // 隨機位置，避免重疊
+                let x, y, overlap;
+                let attempts = 0;
+                do {
+                    x = 80 + Math.random() * (cw - 160);
+                    y = 60 + Math.random() * (ch - 120);
+                    overlap = positions.some(p => Math.abs(p.x - x) < 90 && Math.abs(p.y - y) < 80);
+                    attempts++;
+                } while (overlap && attempts < 50);
+                positions.push({ x, y });
+
+
+                // 數字亮度差極小，用多次半透明繪製來實現亞像素級差異
+                const numVal = isDark ? bgVal + diff : bgVal - diff;
+                const fontSize = 50 + Math.random() * 20;
+                const rotation = (Math.random() - 0.5) * 0.3;
+
+
+                bCtx.save();
+                bCtx.translate(x, y);
+                bCtx.rotate(rotation);
+                // 用 color(display-p3 ...) 在 canvas 不支援，改用多層疊加技巧
+                // 先畫一層主色
+                const r = Math.round(numVal);
+                const frac = numVal - Math.floor(numVal);
+                bCtx.fillStyle = `rgb(${r},${r},${r})`;
+                bCtx.font = `800 ${fontSize}px -apple-system, sans-serif`;
+                bCtx.textAlign = 'center';
+                bCtx.textBaseline = 'middle';
+                bCtx.globalAlpha = 1;
+                bCtx.fillText(String(digit), 0, 0);
+                // 再疊一層更亮/暗的做亞像素混合
+                if (frac > 0.01) {
+                    const r2 = isDark ? r + 1 : r - 1;
+                    bCtx.globalAlpha = frac;
+                    bCtx.fillStyle = `rgb(${r2},${r2},${r2})`;
+                    bCtx.fillText(String(digit), 0, 0);
+                }
+                bCtx.globalAlpha = 1;
+                bCtx.restore();
+            }
+
+
+            brightHiddenNums.sort((a, b) => a - b);
+            document.getElementById('brightAnswer').value = '';
+            document.getElementById('brightResult').textContent = '';
+            document.getElementById('brightLevel').textContent = `第 ${brightLv} 關（差值 ${diff}）`;
+        }
+
+
+        function checkBright() {
+            const input = document.getElementById('brightAnswer').value.trim();
+            const userNums = input.split(/[\s,，]+/).map(Number).filter(n => !isNaN(n)).sort((a, b) => a - b);
+            const correct = brightHiddenNums;
+
+
+            const isCorrect = userNums.length === correct.length && userNums.every((n, i) => n === correct[i]);
+
+
+            if (isCorrect) {
+                brightOk++;
+                brightLv++;
+                document.getElementById('brightScore').textContent = brightOk;
+                document.getElementById('brightResult').innerHTML = `<span style="color:#4ade80;font-size:24px;">✅ 正確！答案：${correct.join(' ')}</span>`;
+                // 在 canvas 上也顯示正確提示
+                bCtx.fillStyle = 'rgba(34,197,94,0.15)';
+                bCtx.fillRect(0, 0, brightCanvas.width / devicePixelRatio, brightCanvas.height / devicePixelRatio);
+                bCtx.fillStyle = '#4ade80';
+                bCtx.font = '800 48px -apple-system, sans-serif';
+                bCtx.textAlign = 'center';
+                bCtx.textBaseline = 'middle';
+                bCtx.fillText('✅ 正確！', brightCanvas.width / devicePixelRatio / 2, brightCanvas.height / devicePixelRatio / 2);
+                setTimeout(newBrightRound, 1500);
+            } else {
+                document.getElementById('brightResult').innerHTML = `<span style="color:#f87171;font-size:20px;">❌ 答案是：${correct.join(' ')}　你的：${userNums.join(' ') || '（空）'}</span>`;
+                // 紅色覆蓋讓隱藏數字現形
+                bCtx.fillStyle = 'rgba(239,68,68,0.25)';
+                bCtx.fillRect(0, 0, brightCanvas.width / devicePixelRatio, brightCanvas.height / devicePixelRatio);
+                // 用高對比重新畫一次數字
+                const isDk = brightMode === 0;
+                const highlightColor = isDk ? 'rgba(255,100,100,0.9)' : 'rgba(180,0,0,0.9)';
+                bCtx.fillStyle = highlightColor;
+                bCtx.font = '800 50px -apple-system, sans-serif';
+                bCtx.textAlign = 'center';
+                bCtx.textBaseline = 'middle';
+                bCtx.fillText('❌ 答案：' + correct.join('  '), brightCanvas.width / devicePixelRatio / 2, brightCanvas.height / devicePixelRatio / 2);
+            }
+        }
+
+
+        // 白塊靜態模式
+        function setStaticBright(idx) {
+            const ratios = [0.05, 0.15, 0.40];
+            const ratio = ratios[idx];
+            const view = document.getElementById('brightView');
+            view.style.background = '#000';
+            view.querySelectorAll('.white-block,.bloom-el').forEach(e => e.remove());
+
+
+            document.getElementById('brightTitle').textContent = `白塊 ${Math.round(ratio * 100)}%`;
+            document.getElementById('brightDesc').textContent = '白色面積越小，XDR 越亮（能量集中在少數調光區）';
+            document.getElementById('brightInfo').style.background = 'rgba(0,0,0,0.6)';
+            document.getElementById('brightInfo').style.color = '#fff';
+            document.getElementById('brightDesc').style.color = 'rgba(255,255,255,0.5)';
+
+
+            const block = document.createElement('div');
+            block.className = 'white-block';
+            block.style.width = (ratio * 100) + '%';
+            block.style.height = (ratio * 100) + '%';
+            block.style.left = ((1 - ratio) / 2 * 100) + '%';
+            block.style.top = ((1 - ratio) / 2 * 100) + '%';
+            view.appendChild(block);
+
+
+            document.querySelectorAll('#brightStatic .bright-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        }
+
+
+        // 光暈模式
+        function setStaticBloom() {
+            const view = document.getElementById('brightView');
+            view.style.background = '#000';
+            view.querySelectorAll('.white-block,.bloom-el').forEach(e => e.remove());
+
+
+            document.getElementById('brightTitle').textContent = '光暈測試（Blooming）';
+            document.getElementById('brightDesc').textContent = '觀察白色元素周圍的光暈 — mini-LED 調光區邊界的特徵';
+            document.getElementById('brightInfo').style.background = 'rgba(0,0,0,0.6)';
+            document.getElementById('brightInfo').style.color = '#fff';
+            document.getElementById('brightDesc').style.color = 'rgba(255,255,255,0.5)';
+
+
+            const els = [
+                { text: 'ABC', size: 56, x: '15%', y: '30%' },
+                { text: '測試', size: 48, x: '45%', y: '25%' },
+                { text: '◉', size: 72, x: '75%', y: '30%' },
+                { text: '★', size: 64, x: '30%', y: '55%' },
+                { text: '.', size: 100, x: '60%', y: '60%' },
+                { text: '—', size: 60, x: '80%', y: '55%' },
+            ];
+            els.forEach(e => {
+                const el = document.createElement('div');
+                el.className = 'bloom-el';
+                el.textContent = e.text;
+                el.style.fontSize = e.size + 'px';
+                el.style.left = e.x;
+                el.style.top = e.y;
+                view.appendChild(el);
+            });
+        }
+
+
+        // ===== 3. 色域遊戲 =====
+        let colorLv = 1, colorOk = 0, colorCurStreak = 0, colorMaxStreak = 0;
+
+
+        // 難度設定：關卡 → 格數、色差
+        // P3 獨有色彩區域：這些顏色的飽和度超出 sRGB，只有 P3 螢幕才顯示得出差異
+        // 底色 = sRGB 邊界的飽和色，目標色 = 推入 P3 獨有區域
+        const p3Bases = [
+            // [底色 sRGB 安全, 目標色 P3 獨有, 色名]
+            { base: 'color(display-p3 0.82 0.2 0.15)', hue: 'red' },     // 紅
+            { base: 'color(display-p3 0.18 0.75 0.15)', hue: 'green' },   // 綠（差異最大）
+            { base: 'color(display-p3 0.85 0.45 0.05)', hue: 'orange' },  // 橘
+            { base: 'color(display-p3 0.75 0.15 0.55)', hue: 'magenta' }, // 洋紅
+            { base: 'color(display-p3 0.1 0.7 0.7)', hue: 'cyan' },      // 青
+            { base: 'color(display-p3 0.2 0.35 0.85)', hue: 'blue' },     // 藍
+        ];
+
+
+        function colorDifficulty(lv) {
+            // cols 遞增，P3 推出量遞減（越高關差異越小）
+            if (lv <= 1) return { cols: 3, push: 0.18 };   // 大推，明顯
+            if (lv <= 2) return { cols: 4, push: 0.14 };
+            if (lv <= 3) return { cols: 4, push: 0.10 };
+            if (lv <= 5) return { cols: 5, push: 0.07 };
+            if (lv <= 7) return { cols: 5, push: 0.05 };
+            if (lv <= 9) return { cols: 6, push: 0.035 };
+            if (lv <= 12) return { cols: 7, push: 0.025 };
+            if (lv <= 15) return { cols: 8, push: 0.018 };
+            return { cols: 8, push: Math.max(0.008, 0.015 - (lv - 15) * 0.001) };
+        }
+
+
+        function colorNewRound() {
+            const { cols, push } = colorDifficulty(colorLv);
+            const total = cols * cols;
+            const target = Math.floor(Math.random() * total);
+
+
+            // 隨機選一個 P3 色彩方向
+            const palette = p3Bases[Math.floor(Math.random() * p3Bases.length)];
+
+
+            // 解析底色的 display-p3 值
+            const baseMatch = palette.base.match(/display-p3\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/);
+            const br = parseFloat(baseMatch[1]);
+            const bg = parseFloat(baseMatch[2]);
+            const bb = parseFloat(baseMatch[3]);
+
+
+            // 目標色：把最飽和的通道再推進 P3 獨有區域
+            // 找最大通道推更高，或最小通道推更低
+            let tr = br, tg = bg, tb = bb;
+            const maxCh = Math.max(br, bg, bb);
+            if (br === maxCh) tr = Math.min(1, br + push);
+            else if (bg === maxCh) tg = Math.min(1, bg + push);
+            else tb = Math.min(1, bb + push);
+            // 同時微調其他通道讓差異更自然
+            const minCh = Math.min(br, bg, bb);
+            if (br === minCh) tr = Math.max(0, br - push * 0.3);
+            else if (bg === minCh) tg = Math.max(0, bg - push * 0.3);
+            else tb = Math.max(0, bb - push * 0.3);
+
+
+            const baseColor = `color(display-p3 ${br} ${bg} ${bb})`;
+            const targetColor = `color(display-p3 ${tr.toFixed(4)} ${tg.toFixed(4)} ${tb.toFixed(4)})`;
+
+
+            const grid = document.getElementById('colorGrid');
+            const size = Math.min(Math.floor((window.innerHeight - 140) / cols), Math.floor((window.innerWidth - 60) / cols), 120);
+            grid.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
+            grid.innerHTML = '';
+
+
+            document.getElementById('colorMsg').textContent = '';
+            document.getElementById('colorLevel').innerHTML = `第 ${colorLv} 關（${cols}×${cols}）<span style="color:rgba(255,255,255,0.3);font-size:12px;margin-left:8px;">P3 ${palette.hue}</span>`;
+
+
+            for (let i = 0; i < total; i++) {
+                const cell = document.createElement('div');
+                cell.style.width = size + 'px';
+                cell.style.height = size + 'px';
+                cell.style.borderRadius = '8px';
+                cell.style.transition = 'transform 0.1s';
+                cell.style.cursor = 'pointer';
+
+
+                if (i === target) {
+                    cell.style.background = targetColor;
+                    cell.dataset.answer = 'yes';
+                } else {
+                    cell.style.background = baseColor;
+                }
+
+
+                cell.addEventListener('click', () => colorPick(cell));
+                cell.addEventListener('mouseenter', () => cell.style.transform = 'scale(1.05)');
+                cell.addEventListener('mouseleave', () => cell.style.transform = '');
+                grid.appendChild(cell);
+            }
+        }
+
+
+        function colorPick(cell) {
+            const grid = document.getElementById('colorGrid');
+            // 防止重複點擊
+            if (grid.dataset.done === '1') return;
+
+
+            if (cell.dataset.answer === 'yes') {
+                grid.dataset.done = '1';
+                colorOk++;
+                colorCurStreak++;
+                if (colorCurStreak > colorMaxStreak) colorMaxStreak = colorCurStreak;
+                cell.style.transform = 'scale(1.15)';
+                cell.style.boxShadow = '0 0 20px rgba(74,222,128,0.8)';
+                document.getElementById('colorMsg').innerHTML = '<span style="color:#4ade80">正確！</span>';
+                document.getElementById('colorScore').textContent = colorOk;
+                document.getElementById('colorStreak').textContent = colorMaxStreak;
+                colorLv++;
+                // 自動下一關
+                setTimeout(() => { grid.dataset.done = '0'; colorNewRound(); }, 600);
+            } else {
+                colorCurStreak = 0;
+                cell.style.opacity = '0.3';
+                document.getElementById('colorMsg').innerHTML = '<span style="color:#f87171">不對，再找找！</span>';
+                // 不扣關，讓繼續找
+            }
+        }
+
+
+        function colorReset() {
+            colorLv = 1; colorOk = 0; colorCurStreak = 0; colorMaxStreak = 0;
+            document.getElementById('colorScore').textContent = '0';
+            document.getElementById('colorStreak').textContent = '0';
+            colorNewRound();
+        }
+
+
+        // 初始化（切到色域頁時才生成）
+        const origSwitchPage = switchPage;
+        switchPage = function (idx) {
+            origSwitchPage(idx);
+            if (idx === 0 && !brightCanvas.width) switchBrightMode(0);
+            if (idx === 1 && document.getElementById('colorGrid').children.length === 0) colorNewRound();
+        };
+
+
+        function showFull(color) {
+            const o = document.getElementById('overlay');
+            o.style.background = color;
+            o.style.display = 'block';
+        }
+        function hideFull() { document.getElementById('overlay').style.display = 'none'; }
+
+
+        // ===== 4. 反應遊戲 =====
+        let gameState = 'waiting', goTime = 0, gameTimeout = null, gameScores = [];
+        function gameClick() {
+            switch (gameState) {
+                case 'waiting': case 'result': case 'too-early': startGame(); break;
+                case 'countdown': case 'ready': gameTooEarly(); break;
+                case 'go': gameRecord(); break;
+            }
+        }
+        function startGame() {
+            gameState = 'countdown';
+            const a = document.getElementById('gameArea');
+            a.className = 'game-area ready';
+            document.getElementById('gameMsg').textContent = '等一下...';
+            document.getElementById('gameSub').textContent = '畫面變綠的瞬間點擊！';
+            gameTimeout = setTimeout(() => {
+                gameState = 'go';
+                a.className = 'game-area go';
+                document.getElementById('gameMsg').textContent = '點！';
+                document.getElementById('gameSub').textContent = '';
+                goTime = performance.now();
+            }, 1500 + Math.random() * 3000);
+        }
+        function gameTooEarly() {
+            gameState = 'too-early';
+            clearTimeout(gameTimeout);
+            document.getElementById('gameArea').className = 'game-area too-early';
+            document.getElementById('gameMsg').textContent = '太早了！';
+            document.getElementById('gameSub').textContent = '還沒變綠就點了，點擊重試';
+        }
+        function gameRecord() {
+            const rt = Math.round(performance.now() - goTime);
+            gameState = 'result';
+            document.getElementById('gameArea').className = 'game-area result';
+            document.getElementById('gameMsg').innerHTML = `<div class="game-time">${rt}</div><div class="game-unit">毫秒 ms</div>`;
+            gameScores.push(rt);
+            updateGameScore();
+            document.getElementById('gameSub').textContent = gameScores.length >= 5
+                ? '已完成 5 次！可繼續或換螢幕' : `第 ${gameScores.length}/5 次 · 點擊繼續`;
+        }
+        function updateGameScore() {
+            document.getElementById('gameScoreboard').style.display = 'block';
+            const best = Math.min(...gameScores);
+            document.getElementById('gameScoreList').innerHTML = gameScores.map((s, i) =>
+                `<li class="${s === best ? 'score-best' : ''}"><span class="num">#${i + 1}</span><span>${s} ms</span></li>`
+            ).join('');
+            document.getElementById('gameAvg').textContent = '平均：' + Math.round(gameScores.reduce((a, b) => a + b, 0) / gameScores.length) + ' ms';
+        }
+
+
+        // ===== 5. 文字挑戰 =====
+        // 混淆詞組：每組內長得很像，只差一兩個字
+        const confuseGroups = [
+            ['心花怒放', '心花盛放', '心曠神怡', '心滿意足', '心猿意馬', '心如止水'],
+            ['天經地義', '天翻地覆', '天崩地裂', '天搖地動', '天長地久', '天造地設'],
+            ['一馬當先', '一鳴驚人', '一鼓作氣', '一舉成名', '一步登天', '一飛沖天'],
+            ['日新月異', '日月如梭', '日積月累', '日月無光', '日暮途窮', '日理萬機'],
+            ['前程似錦', '前途無量', '前功盡棄', '前所未有', '前車之鑑', '前仆後繼'],
+            ['步步高升', '步步為營', '步履蹣跚', '步步逼近', '步步驚心', '步調一致'],
+            ['龍飛鳳舞', '龍爭虎鬥', '龍騰虎躍', '龍鳳呈祥', '龍蛇混雜', '龍潭虎穴'],
+            ['風和日麗', '風平浪靜', '風起雲湧', '風雨交加', '風調雨順', '風吹草動'],
+            ['大開眼界', '大吃一驚', '大失所望', '大顯身手', '大功告成', '大刀闊斧'],
+            ['如魚得水', '如虎添翼', '如日中天', '如夢初醒', '如臨深淵', '如坐針氈'],
+            ['萬事如意', '萬眾一心', '萬無一失', '萬象更新', '萬紫千紅', '萬水千山'],
+            ['花好月圓', '花團錦簇', '花言巧語', '花枝招展', '花容月貌', '花樣百出'],
+        ];
+        let curWord = '', curGroup = [], tOk = 0, tNo = 0, tAll = 0, autoMode = false, autoTimer = null;
+
+
+        // 滑桿：用幀數計算，1 幀 ~ 30 幀
+        // 120Hz: 1幀=8.3ms, 60Hz: 1幀=16.7ms → 同樣幀數，60Hz 看到的時間更長但幀數一樣
+        function sliderFrames(v) { return v; } // 1~20 幀
+        function sliderLabel(f) {
+            const ms120 = Math.round(f * 8.3);
+            const ms60 = Math.round(f * 16.7);
+            return `${f} 幀 (${ms120}~${ms60}ms)`;
+        }
+        function diffTag(f) {
+            if (f <= 1) return '<span class="diff diff-insane">地獄</span>';
+            if (f <= 3) return '<span class="diff diff-hard">困難</span>';
+            if (f <= 8) return '<span class="diff diff-med">中等</span>';
+            return '<span class="diff diff-easy">簡單</span>';
+        }
+        const flashSlider = document.getElementById('flashSlider');
+        flashSlider.addEventListener('input', () => {
+            const f = +flashSlider.value;
+            document.getElementById('flashVal').innerHTML = sliderLabel(f) + ' ' + diffTag(f);
+        });
+        // 初始化滑桿顯示
+        {
+            const f = +flashSlider.value;
+            document.getElementById('flashVal').innerHTML = sliderLabel(f) + ' ' + diffTag(f);
+        }
+
+
+        function doFlash() {
+            // 從混淆組中隨機選一組
+            curGroup = confuseGroups[Math.floor(Math.random() * confuseGroups.length)];
+            curWord = curGroup[Math.floor(Math.random() * curGroup.length)];
+
+
+            // 從同組取 6 個選項（包含正確答案）
+            let opts = [curWord];
+            const shuffled = curGroup.filter(w => w !== curWord).sort(() => Math.random() - 0.5);
+            opts = opts.concat(shuffled.slice(0, 5));
+            opts.sort(() => Math.random() - 0.5);
+
+
+            document.getElementById('flashPlaceholder').style.display = 'none';
+            const ft = document.getElementById('flashText');
+            ft.textContent = curWord;
+            ft.style.opacity = '1';
+
+
+            // 用 requestAnimationFrame 精準數幀
+            const targetFrames = +flashSlider.value;
+            let framesCounted = 0;
+
+
+            function countFrame() {
+                framesCounted++;
+                if (framesCounted >= targetFrames) {
+                    ft.style.opacity = '0';
+                    const area = document.getElementById('ansArea');
+                    area.classList.add('show');
+                    document.getElementById('ansResult').textContent = '';
+                    document.getElementById('ansOpts').innerHTML = opts.map(w =>
+                        `<button class="ans-btn" onclick="checkFlash(this,'${w}')">${w}</button>`
+                    ).join('');
+                } else {
+                    requestAnimationFrame(countFrame);
+                }
+            }
+            // 等第一幀真的畫出來後才開始計數
+            requestAnimationFrame(() => requestAnimationFrame(countFrame));
+        }
+
+
+        function checkFlash(btn, ans) {
+            tAll++;
+            document.querySelectorAll('.ans-btn').forEach(b => b.style.pointerEvents = 'none');
+            if (ans === curWord) {
+                tOk++; btn.classList.add('correct');
+                document.getElementById('ansResult').innerHTML = '<span style="color:#4ade80">✅ 正確！</span>';
+            } else {
+                tNo++; btn.classList.add('wrong');
+                document.querySelectorAll('.ans-btn').forEach(b => { if (b.textContent === curWord) b.classList.add('correct'); });
+                document.getElementById('ansResult').innerHTML = `<span style="color:#f87171">❌ 答案是「${curWord}」</span>`;
+            }
+            document.getElementById('tCorrect').textContent = tOk;
+            document.getElementById('tWrong').textContent = tNo;
+            document.getElementById('tTotal').textContent = tAll;
+
+
+            // 連續模式：答完自動下一題
+            if (autoMode) {
+                autoTimer = setTimeout(() => doFlash(), 800);
+            }
+        }
+
+
+        function resetFlash() {
+            tOk = tNo = tAll = 0;
+            autoMode = false;
+            clearTimeout(autoTimer);
+            document.getElementById('autoBtn').textContent = '連續模式';
+            document.getElementById('autoBtn').style.background = '';
+            ['tCorrect', 'tWrong', 'tTotal'].forEach(id => document.getElementById(id).textContent = '0');
+            document.getElementById('ansArea').classList.remove('show');
+            document.getElementById('flashPlaceholder').style.display = 'block';
+            document.getElementById('flashText').style.opacity = '0';
+        }
+
+
+        function toggleAuto() {
+            autoMode = !autoMode;
+            const btn = document.getElementById('autoBtn');
+            if (autoMode) {
+                btn.textContent = '停止連續';
+                btn.style.background = 'rgba(239,68,68,0.3)';
+                doFlash();
+            } else {
+                btn.textContent = '連續模式';
+                btn.style.background = '';
+                clearTimeout(autoTimer);
+            }
+        }
+
+
+        // ===== 全螢幕 =====
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().then(() => {
+                    // 全螢幕後重新調整各區大小
+                    setTimeout(() => {
+                        if (currentPage === 2) resizeCanvas();
+                        if (currentPage === 0 && (brightMode === 0 || brightMode === 1)) newBrightRound();
+                    }, 200);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+        document.addEventListener('fullscreenchange', () => {
+            document.getElementById('fsBtn').textContent = document.fullscreenElement ? '✕' : '⛶';
+            setTimeout(() => {
+                if (currentPage === 2) resizeCanvas();
+                if (currentPage === 0 && (brightMode === 0 || brightMode === 1)) newBrightRound();
+            }, 200);
+        });
+
+
+        // ===== 全域鍵盤 =====
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') hideFull();
+            const isTyping = document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA');
+            if (e.code === 'Space' && !isTyping) {
+                e.preventDefault();
+                if (currentPage === 3) gameClick();
+                if (currentPage === 4) doFlash();
+            }
+            if ((e.key === 'f' || e.key === 'F') && !isTyping) {
+                toggleFullscreen();
+            }
+            if (!isTyping && e.key >= '1' && e.key <= '5') {
+                switchPage(+e.key - 1);
+            }
+        });
+    </script>
+</body>
+
+</html>
